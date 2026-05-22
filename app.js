@@ -22,7 +22,7 @@ class AppController {
     }
 
     // 2. Operational state parameters
-    this.isSimulation = true;
+    this.isSimulation = false;
     this.messageHistory = [];
     this.metrics = {
       localSuccess: 0,
@@ -365,7 +365,7 @@ class AppController {
   renderInitialMessage() {
     this.renderMessageBubble(
       'assistant',
-      "Welcome! I am **Hermes Agent (Ollama + Qwen3)**, your local open-source agent running on your remote device (Jacks-Mac-Studio.local) and connected via the **Local Router**. If you send me questions, I will try to answer directly from my local Ollama endpoint. However, if my endpoint is offline, lagging, or outputting invalid data formats, the request router will automatically fallback to **OpenAI** seamlessly in real-time.\n\nTry sending a message! You can use the **Simulator Panel** on the right to manually mock latency and offline parameters to see how I recover.",
+      "Welcome! I am the **Hermes Orchestration Agent**, your local open-source agent running on your Mac and connected via the **FastAPI Local Router**.\n\nI am fully connected to your real `hermes` CLI node. Since I am a real agent chatbot, you can ask me to perform tasks, browse the web, write code, or execute commands. If the local system is lagging, the request router will seamlessly fallback to your secure OpenAI endpoint in real-time.\n\nTry sending a message to start our real conversation!",
       'local',
       0,
       false
