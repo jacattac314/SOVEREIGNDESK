@@ -12,7 +12,7 @@ class AppController {
       localUrl: localStorage.getItem('lmlink_local_url') || 'http://127.0.0.1:8000/v1',
       localModel: localStorage.getItem('lmlink_local_model') || 'qwen3:32b',
       openaiModel: localStorage.getItem('lmlink_openai_model') || 'gpt-4o-mini',
-      timeoutSeconds: parseInt(localStorage.getItem('lmlink_timeout') || '30', 10)
+      timeoutSeconds: parseInt(localStorage.getItem('lmlink_timeout') || '90', 10)
     };
 
     // Migrate legacy local URL to the real agent proxy port
@@ -21,10 +21,10 @@ class AppController {
       localStorage.setItem('lmlink_local_url', this.config.localUrl);
     }
 
-    // Migrate legacy timeout limit of 5s to a robust 30s default for real-world agent executions
-    if (this.config.timeoutSeconds <= 5) {
-      this.config.timeoutSeconds = 30;
-      localStorage.setItem('lmlink_timeout', '30');
+    // Migrate legacy timeout limit to a robust 90s default for real-world agent and web search executions
+    if (this.config.timeoutSeconds <= 30) {
+      this.config.timeoutSeconds = 90;
+      localStorage.setItem('lmlink_timeout', '90');
     }
 
     // 2. Operational state parameters
@@ -438,12 +438,12 @@ class AppController {
   }
 
   // Render dummy typing circles
-  renderTypingIndicator() {
+  renderTypingIndicator(customLabel = "Routing message...") {
     const el = document.createElement('div');
     el.className = 'msg-wrapper assistant typing-indicator-wrapper';
     el.innerHTML = `
       <div class="msg-metadata">
-        <span>Routing message...</span>
+        <span>${customLabel}</span>
       </div>
       <div class="msg-bubble" style="padding: 0.5rem 1rem;">
         <div class="typing-indicator">
@@ -493,8 +493,14 @@ class AppController {
     this.renderMessageBubble('user', prompt);
     this.messageHistory.push({ role: 'user', content: prompt });
 
-    // Show routing animation dot
-    const typingIndicator = this.renderTypingIndicator();
+    // Show routing animation dot with dynamic context labels
+    let typingLabel = "Hermes is reasoning...";
+    if (lower.includes('search') || lower.includes('find')) {
+      typingLabel = "Hermes is searching the web...";
+    } else if (lower.includes('browser') || lower.includes('chrome') || lower.includes('website') || lower.includes('browse') || lower.includes('go to')) {
+      typingLabel = "Hermes is initiating headless browser...";
+    }
+    const typingIndicator = this.renderTypingIndicator(typingLabel);
 
     try {
       // Check if it's a browser-related prompt
@@ -1122,10 +1128,10 @@ Let me know how you would like to proceed!`;
     const isBlockOpenai = this.dom.simBlockOpenai.checked;
     const injectedLatency = parseInt(this.dom.simLatency.value, 10);
     
-    // Scale timeout dynamically to 60s for real browser scraping sessions
+    // Scale timeout dynamically to 120s for real browser scraping sessions
     const lower = prompt.toLowerCase();
     const isBrowserPrompt = lower.includes('browser') || lower.includes('chrome') || lower.includes('search') || lower.includes('website') || lower.includes('browse') || lower.includes('go to');
-    const timeoutLimitMs = isBrowserPrompt ? 60000 : (this.config.timeoutSeconds * 1000);
+    const timeoutLimitMs = isBrowserPrompt ? Math.max(120000, this.config.timeoutSeconds * 1000) : (this.config.timeoutSeconds * 1000);
 
     // Simulate custom local latency if slider is active in Live mode
     if (injectedLatency > 0) {
