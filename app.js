@@ -12,13 +12,19 @@ class AppController {
       localUrl: localStorage.getItem('lmlink_local_url') || 'http://127.0.0.1:8000/v1',
       localModel: localStorage.getItem('lmlink_local_model') || 'qwen3:32b',
       openaiModel: localStorage.getItem('lmlink_openai_model') || 'gpt-4o-mini',
-      timeoutSeconds: parseInt(localStorage.getItem('lmlink_timeout') || '5', 10)
+      timeoutSeconds: parseInt(localStorage.getItem('lmlink_timeout') || '30', 10)
     };
 
     // Migrate legacy local URL to the real agent proxy port
     if (this.config.localUrl.includes('11434')) {
       this.config.localUrl = 'http://127.0.0.1:8000/v1';
       localStorage.setItem('lmlink_local_url', this.config.localUrl);
+    }
+
+    // Migrate legacy timeout limit of 5s to a robust 30s default for real-world agent executions
+    if (this.config.timeoutSeconds <= 5) {
+      this.config.timeoutSeconds = 30;
+      localStorage.setItem('lmlink_timeout', '30');
     }
 
     // 2. Operational state parameters
