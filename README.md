@@ -1,4 +1,5 @@
 # Local Hermes (Ollama + Qwen3) with OpenAI Fallback - Client, Proxy & Browser Controller
+<img width="1181" height="824" alt="image" src="https://github.com/user-attachments/assets/b243719d-2342-4447-b88c-5eeb7c0a9b27" />
 
 This is a premium, state-of-the-art Single Page Web Application and local proxy server designed to act as both a **fully-functional client** and an **interactive simulator** for running a local Large Language Model (Nous Research Hermes / Qwen3 running via Ollama) with an automatic failover to the OpenAI API when the local service fails, lags, or encounters errors.
 
