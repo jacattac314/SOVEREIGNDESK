@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  hermes-agent:
+    build: .
+    platform: linux/arm64
+    container_name: hermes-agent-sandbox
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: cdio
+              count: 1
+              capabilities: [gpu] # MPS hardware acceleration
+    environment:
+      - FASTAPI_WORKERS=4
+      - PYDANTIC_V2_OPT=true
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      - .:/app

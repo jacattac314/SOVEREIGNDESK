@@ -119,6 +119,8 @@
         <div class="analytics-tabs">
           <button class="tab-btn active" id="btn-tab-analytics" title="Review performance logs and simulation settings">📈 Analytics & Simulation</button>
           <button class="tab-btn" id="btn-tab-setup" title="Access local-only installation steps and topology guides">🛠️ Hermes & Ollama Setup</button>
+          <button class="tab-btn" id="btn-tab-ecc" title="Access the Enterprise Command Center Pydantic schema forms and M4 sandbox monitor">💼 Enterprise Command Center</button>
+          <button class="tab-btn" id="btn-tab-eval" title="Access OTel telemetry and Arize Phoenix RAG Triad evaluations">🎯 Auto-Evaluation</button>
         </div>
 
         <!-- Tab Content 1: Analytics & Simulation -->
@@ -537,6 +539,319 @@
           </div>
 
         </div>
+
+        <!-- Tab Content 3: Enterprise Command Center (ECC) -->
+        <div class="tab-content" id="content-ecc">
+          
+          <!-- M4 Environment Telemetry HUD -->
+          <div class="simulator-card glass-panel">
+            <h2 class="sim-section-title">🖥️ M4 Sandbox Environment Telemetry</h2>
+            
+            <div class="ecc-telemetry-grid">
+              <!-- Telemetry metrics -->
+              <div class="telemetry-card">
+                <span class="telemetry-label">MPS GPU Acceleration</span>
+                <span class="telemetry-value active" id="ecc-val-mps">Metal Performance Shaders (Active)</span>
+                <div class="telemetry-bar-container">
+                  <div class="telemetry-bar mps-fill" id="ecc-bar-mps" style="width: 14.5%;"></div>
+                </div>
+                <span class="telemetry-desc">Simulated active M4 GPU core load: <strong id="ecc-txt-mps">14.5%</strong></span>
+              </div>
+              
+              <div class="telemetry-card">
+                <span class="telemetry-label">CPU core footprint</span>
+                <span class="telemetry-value" id="ecc-val-cpu">Uptime: 2h 41m</span>
+                <div class="telemetry-bar-container">
+                  <div class="telemetry-bar cpu-fill" id="ecc-bar-cpu" style="width: 8.2%;"></div>
+                </div>
+                <span class="telemetry-desc">Sandbox CPU processing footprint: <strong id="ecc-txt-cpu">8.2%</strong></span>
+              </div>
+              
+              <div class="telemetry-card" style="grid-column: span 2;">
+                <div class="telemetry-meta-row">
+                  <div>
+                    <span class="telemetry-label">Active Worker Pool</span>
+                    <span class="telemetry-value-inline" id="ecc-val-workers">FASTAPI_WORKERS=4</span>
+                  </div>
+                  <div>
+                    <span class="telemetry-label">Pydantic Optimization</span>
+                    <span class="telemetry-value-inline" id="ecc-val-pydantic" style="color: var(--color-local);">PYDANTIC_V2_OPT=true</span>
+                  </div>
+                </div>
+                <div class="telemetry-sys-log">
+                  <span class="sys-log-title">Sandbox Daemon Logs:</span>
+                  <pre class="sys-log-body" id="ecc-log-body">
+[Daemon] Initializing 4 ASGI FastAPI worker instances...
+[Daemon] Worker 1 [PID 45892] listening on 0.0.0.0:8000
+[Daemon] Worker 2 [PID 45893] listening on 0.0.0.0:8000
+[Daemon] Pydantic V2 JIT compiler optimizer: ACTIVE
+[Daemon] MPS CDIO device hardware mapping completed: 1 GPU bound.
+[Daemon] Command Center status: STANDBY READY
+                  </pre>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Enterprise Schemas Dispatcher -->
+          <div class="setup-guide-card glass-panel">
+            <h2 class="sim-section-title">💼 Enterprise API Schema Dispatcher</h2>
+            <p class="sim-switch-desc">Select an enterprise integration to validate and dispatch structured payloads enforced by Pydantic API schemas.</p>
+            
+            <!-- Integration Selector Buttons -->
+            <div class="integration-tabs">
+              <button class="integration-tab-btn active" data-schema="notion">📓 Notion PRD</button>
+              <button class="integration-tab-btn" data-schema="slack">💬 Slack Block</button>
+              <button class="integration-tab-btn" data-schema="jira">🎫 Jira Ticket</button>
+              <button class="integration-tab-btn" data-schema="gmail">✉️ Gmail Alert</button>
+            </div>
+            
+            <!-- Dynamic Payload Form and Inspector Grid -->
+            <div class="schema-grid">
+              
+              <!-- Form Panel -->
+              <div class="schema-form-panel">
+                
+                <!-- Notion PRD Form -->
+                <form class="schema-form active" id="form-schema-notion">
+                  <div class="form-group">
+                    <label class="form-label" for="schema-notion-db">Notion Database UUID</label>
+                    <input type="text" class="form-input schema-input" id="schema-notion-db" value="c81a5d09-b4b9-4a9a-be29-d50198a2f6a1" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-notion-title">Document Title</label>
+                    <input type="text" class="form-input schema-input" id="schema-notion-title" value="Hermes-X Multi-Agent System Architecture Specs" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-notion-epic">Epic Label</label>
+                    <input type="text" class="form-input schema-input" id="schema-notion-epic" value="EPIC-101">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-notion-rbac">RBAC Role Constraint</label>
+                    <select class="form-input schema-input" id="schema-notion-rbac">
+                      <option value="admin">Admin (Read/Write/Execute)</option>
+                      <option value="developer">Developer (Read/Write)</option>
+                      <option value="viewer">Viewer (Read Only)</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-dispatch-schema" id="btn-dispatch-notion">
+                    🔒 Validate & Dispatch Notion PRD
+                  </button>
+                </form>
+
+                <!-- Slack Block Form -->
+                <form class="schema-form" id="form-schema-slack">
+                  <div class="form-group">
+                    <label class="form-label" for="schema-slack-channel">Slack Channel ID</label>
+                    <input type="text" class="form-input schema-input" id="schema-slack-channel" value="C0B12MPTZK7" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-slack-header">Block Kit Header Text</label>
+                    <input type="text" class="form-input schema-input" id="schema-slack-header" value="🚨 Hermes-X Alert: Routing Fallback Active" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-slack-body">Block Kit Section Text</label>
+                    <textarea class="form-input schema-input" id="schema-slack-body" rows="3" required>Host server latency exceeded timeout limits. Failover routed prompt payload successfully through OpenAI channel.</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-dispatch-schema" id="btn-dispatch-slack">
+                    🔒 Validate & Dispatch Slack Blocks
+                  </button>
+                </form>
+
+                <!-- Jira Ticket Form -->
+                <form class="schema-form" id="form-schema-jira">
+                  <div class="form-group">
+                    <label class="form-label" for="schema-jira-project">Jira Project Key</label>
+                    <input type="text" class="form-input schema-input" id="schema-jira-project" value="HERMES" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-jira-summary">Ticket Summary (Title)</label>
+                    <input type="text" class="form-input schema-input" id="schema-jira-summary" value="Implement M4 Silicon MPS GPU Fallback Driver" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-jira-desc">Ticket Description</label>
+                    <textarea class="form-input schema-input" id="schema-jira-desc" rows="3" required>Enable resilient host-level Metal Performance Shaders driver bindings inside the Hermes Docker daemon shell to prevent fallback loops.</textarea>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-jira-priority">Issue Priority</label>
+                    <select class="form-input schema-input" id="schema-jira-priority">
+                      <option value="High">High Priority</option>
+                      <option value="Medium" selected>Medium Priority</option>
+                      <option value="Low">Low Priority</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-dispatch-schema" id="btn-dispatch-jira">
+                    🔒 Validate & Dispatch Jira Ticket
+                  </button>
+                </form>
+
+                <!-- Gmail Alert Form -->
+                <form class="schema-form" id="form-schema-gmail">
+                  <div class="form-group">
+                    <label class="form-label" for="schema-gmail-recipient">Recipient Email</label>
+                    <input type="email" class="form-input schema-input" id="schema-gmail-recipient" value="jack@nousresearch.io" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-gmail-subject">Email Subject</label>
+                    <input type="text" class="form-input schema-input" id="schema-gmail-subject" value="Hermes-X Daily Security & Savings Audit Report" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="schema-gmail-body">Email Body (HTML/Text)</label>
+                    <textarea class="form-input schema-input" id="schema-gmail-body" rows="3" required>Hello Jack,
+
+Here is your daily multi-agent router audit. The offline privacy shield is fully ACTIVE. 
+
+Savings accumulated: 100% saved (all inference run locally). No customer tokens were uploaded to commercial fallbacks today.</textarea>
+                  </div>
+                  <button type="submit" class="btn btn-primary btn-dispatch-schema" id="btn-dispatch-gmail">
+                    🔒 Validate & Dispatch Gmail Alert
+                  </button>
+                </form>
+
+              </div>
+              
+              <!-- Inspector Panel -->
+              <div class="schema-inspect-panel">
+                <span class="inspector-title">Real-Time Pydantic Payload JSON:</span>
+                <div class="json-payload-box">
+                  <pre class="json-code" id="ecc-json-preview">{ ... }</pre>
+                </div>
+                <div class="inspector-status-box" id="ecc-dispatch-status">
+                  <span class="status-indicator-dot ok"></span>
+                  <span class="status-text">Drafting - Ready for Pydantic enforcement</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Tab Content 4: Auto-Evaluation & RAG Triad -->
+        <div class="tab-content" id="content-eval">
+          
+          <!-- RAG Triad Metrics HUD -->
+          <div class="simulator-card glass-panel" style="margin-bottom: 1.25rem;">
+            <h2 class="sim-section-title">🎯 RAG Triad Observability Dashboard</h2>
+            <div class="eval-metrics-grid">
+              
+              <!-- Metric: Captured Traces -->
+              <div class="eval-metric-card">
+                <div class="metric-icon">📊</div>
+                <div class="metric-info">
+                  <span class="metric-label">OTel Captured Spans</span>
+                  <span class="metric-value" id="eval-val-traces">0</span>
+                  <span class="metric-badge" id="eval-badge-traces">Inactive</span>
+                </div>
+              </div>
+
+              <!-- Metric: Groundedness -->
+              <div class="eval-metric-card">
+                <div class="metric-dial-container">
+                  <svg class="metric-dial" viewBox="0 0 36 36">
+                    <path class="dial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="dial-fill faithfulness" id="dial-faithfulness" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <div class="dial-percentage" id="eval-val-faithfulness">0%</div>
+                </div>
+                <div class="metric-info">
+                  <span class="metric-label">Groundedness</span>
+                  <span class="metric-subtext" id="faith-subtext">No Evaluation Yet</span>
+                </div>
+              </div>
+
+              <!-- Metric: Answer Relevance -->
+              <div class="eval-metric-card">
+                <div class="metric-dial-container">
+                  <svg class="metric-dial" viewBox="0 0 36 36">
+                    <path class="dial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="dial-fill correctness" id="dial-correctness" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <div class="dial-percentage" id="eval-val-correctness">0%</div>
+                </div>
+                <div class="metric-info">
+                  <span class="metric-label">Answer Relevance</span>
+                  <span class="metric-subtext" id="corr-subtext">No Evaluation Yet</span>
+                </div>
+              </div>
+
+              <!-- Metric: Context Relevance -->
+              <div class="eval-metric-card">
+                <div class="metric-dial-container">
+                  <svg class="metric-dial" viewBox="0 0 36 36">
+                    <path class="dial-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="dial-fill relevance" id="dial-relevance" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                  </svg>
+                  <div class="dial-percentage" id="eval-val-relevance">0%</div>
+                </div>
+                <div class="metric-info">
+                  <span class="metric-label">Context Relevance</span>
+                  <span class="metric-subtext" id="rel-subtext">No Evaluation Yet</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Evaluation Control Panel -->
+          <div class="setup-guide-card glass-panel" style="margin-bottom: 1.25rem;">
+            <h2 class="sim-section-title">⚡ LLM-as-a-Judge Control Center</h2>
+            <p class="sim-switch-desc">Verify local RAG Triad alignments. Triggers a parallel offline evaluation job using a quantized local judge.</p>
+            
+            <div class="eval-controls-row">
+              <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                <label class="form-label" for="eval-judge-model">Select Local Judge Model</label>
+                <select class="form-input" id="eval-judge-model" style="background-color: rgba(30, 30, 40, 0.6); border: 1px solid var(--border-color); color: var(--text-color);">
+                  <option value="ollama/phi4:latest">phi-4 (3.8B reasoning - Recommended)</option>
+                  <option value="ollama/qwen2.5:7b">qwen2.5:7b (7B balanced)</option>
+                  <option value="ollama/llama3.2">llama3.2 (3B lightweight)</option>
+                </select>
+              </div>
+              
+              <button class="btn btn-primary" id="btn-run-eval" style="align-self: flex-end; height: 42px; margin-top: 18px; min-width: 220px;">
+                ⚡ Trigger Local Judge Eval
+              </button>
+            </div>
+
+            <!-- Scrollable Execution Logs -->
+            <div class="telemetry-sys-log" style="margin-top: 15px;">
+              <span class="sys-log-title">LLM-as-a-Judge Execution Logs:</span>
+              <pre class="sys-log-body" id="eval-log-body" style="max-height: 160px; overflow-y: auto;">
+[Evaluator] Standing by. Click "Trigger Local Judge Eval" to begin.
+[Evaluator] Open Arize Phoenix to visualize full OTel trace graphs.
+              </pre>
+            </div>
+          </div>
+
+          <!-- Evaluated Traces History -->
+          <div class="setup-guide-card glass-panel">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; margin-bottom: 12px;">
+              <h2 class="sim-section-title" style="border: none; margin-bottom: 0;">📋 Recent Trace Evaluations</h2>
+              <a href="http://localhost:6006" target="_blank" class="link-btn" style="margin: 0; padding: 4px 10px; font-size: 11px;">🌐 Open Arize Phoenix UI (localhost:6006)</a>
+            </div>
+            
+            <div class="eval-table-container">
+              <table class="eval-table">
+                <thead>
+                  <tr>
+                    <th>Trace ID</th>
+                    <th>User Query (Prompt)</th>
+                    <th>Faithfulness</th>
+                    <th>Correctness</th>
+                    <th>Relevance</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-table-body">
+                  <tr>
+                    <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 20px;">No telemetry records processed yet. Send some chat prompts!</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
 
       </div>
     </section>

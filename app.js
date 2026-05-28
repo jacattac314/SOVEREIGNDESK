@@ -80,8 +80,46 @@ class AppController {
       // Tabs Elements
       btnTabAnalytics: document.getElementById('btn-tab-analytics'),
       btnTabSetup: document.getElementById('btn-tab-setup'),
+      btnTabEcc: document.getElementById('btn-tab-ecc'),
+      btnTabEval: document.getElementById('btn-tab-eval'),
       contentAnalytics: document.getElementById('content-analytics'),
       contentSetup: document.getElementById('content-setup'),
+      contentEcc: document.getElementById('content-ecc'),
+      contentEval: document.getElementById('content-eval'),
+      
+      // Auto-Evaluation Elements
+      evalValTraces: document.getElementById('eval-val-traces'),
+      evalBadgeTraces: document.getElementById('eval-badge-traces'),
+      dialFaithfulness: document.getElementById('dial-faithfulness'),
+      evalValFaithfulness: document.getElementById('eval-val-faithfulness'),
+      faithSubtext: document.getElementById('faith-subtext'),
+      dialCorrectness: document.getElementById('dial-correctness'),
+      evalValCorrectness: document.getElementById('eval-val-correctness'),
+      corrSubtext: document.getElementById('corr-subtext'),
+      dialRelevance: document.getElementById('dial-relevance'),
+      evalValRelevance: document.getElementById('eval-val-relevance'),
+      relSubtext: document.getElementById('rel-subtext'),
+      btnRunEval: document.getElementById('btn-run-eval'),
+      evalJudgeModel: document.getElementById('eval-judge-model'),
+      evalLogBody: document.getElementById('eval-log-body'),
+      evalTableBody: document.getElementById('eval-table-body'),
+      
+      // Integration Elements
+      integrationBtns: document.querySelectorAll('.integration-tab-btn'),
+      schemaForms: document.querySelectorAll('.schema-form'),
+      eccJsonPreview: document.getElementById('ecc-json-preview'),
+      eccDispatchStatus: document.getElementById('ecc-dispatch-status'),
+      
+      // Telemetry Cards
+      eccValMps: document.getElementById('ecc-val-mps'),
+      eccBarMps: document.getElementById('ecc-bar-mps'),
+      eccTxtMps: document.getElementById('ecc-txt-mps'),
+      eccValCpu: document.getElementById('ecc-val-cpu'),
+      eccBarCpu: document.getElementById('ecc-bar-cpu'),
+      eccTxtCpu: document.getElementById('ecc-txt-cpu'),
+      eccValWorkers: document.getElementById('ecc-val-workers'),
+      eccValPydantic: document.getElementById('ecc-val-pydantic'),
+      eccLogBody: document.getElementById('ecc-log-body'),
 
       // HUD items
       valLocalName: document.getElementById('val-local-name'),
@@ -175,6 +213,9 @@ class AppController {
     // Tabs Toggles
     this.dom.btnTabAnalytics.addEventListener('click', () => this.switchTab('analytics'));
     this.dom.btnTabSetup.addEventListener('click', () => this.switchTab('setup'));
+    this.dom.btnTabEcc.addEventListener('click', () => this.switchTab('ecc'));
+    this.dom.btnTabEval.addEventListener('click', () => this.switchTab('eval'));
+    this.dom.btnRunEval.addEventListener('click', () => this.triggerEvaluation());
 
     // Terminal Copy buttons
     const copyButtons = document.querySelectorAll('.terminal-btn-copy');
@@ -237,6 +278,46 @@ class AppController {
     this.dom.btnCloseBrowser.addEventListener('click', () => {
       this.dom.browserOverlay.classList.remove('active');
     });
+
+    // ECC Integration Tab switching
+    this.dom.integrationBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.dom.integrationBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        
+        const schema = btn.getAttribute('data-schema');
+        this.dom.schemaForms.forEach(form => {
+          if (form.id === `form-schema-${schema}`) {
+            form.classList.add('active');
+          } else {
+            form.classList.remove('active');
+          }
+        });
+        this.updateECCPayloadPreview();
+      });
+    });
+
+    // Real-time JSON preview updates
+    const schemaInputs = document.querySelectorAll('.schema-input');
+    schemaInputs.forEach(input => {
+      input.addEventListener('input', () => this.updateECCPayloadPreview());
+      input.addEventListener('change', () => this.updateECCPayloadPreview());
+    });
+
+    // ECC Form submissions
+    const notionForm = document.getElementById('form-schema-notion');
+    const slackForm = document.getElementById('form-schema-slack');
+    const jiraForm = document.getElementById('form-schema-jira');
+    const gmailForm = document.getElementById('form-schema-gmail');
+
+    if (notionForm) notionForm.addEventListener('submit', (e) => { e.preventDefault(); this.dispatchECCAction('notion_prd'); });
+    if (slackForm) slackForm.addEventListener('submit', (e) => { e.preventDefault(); this.dispatchECCAction('slack_notify'); });
+    if (jiraForm) jiraForm.addEventListener('submit', (e) => { e.preventDefault(); this.dispatchECCAction('jira_ticket'); });
+    if (gmailForm) gmailForm.addEventListener('submit', (e) => { e.preventDefault(); this.dispatchECCAction('gmail_send'); });
+
+    // Initialize telemetry updates and initial payload preview
+    this.updateECCPayloadPreview();
+    this.startECCTelemetryMonitoring();
   }
 
   // Toggle between simulated and actual backend
@@ -1433,18 +1514,32 @@ Let me know how you would like to proceed!`;
     return new Promise(resolve => setTimeout(resolve, ms));
   }
 
-  // Tab switching logic
   switchTab(tabName) {
+    // Reset all tab active states
+    this.dom.btnTabAnalytics.classList.remove('active');
+    this.dom.btnTabSetup.classList.remove('active');
+    this.dom.btnTabEcc.classList.remove('active');
+    this.dom.btnTabEval.classList.remove('active');
+    
+    // Reset all content displays
+    this.dom.contentAnalytics.classList.remove('active');
+    this.dom.contentSetup.classList.remove('active');
+    this.dom.contentEcc.classList.remove('active');
+    this.dom.contentEval.classList.remove('active');
+
     if (tabName === 'analytics') {
       this.dom.btnTabAnalytics.classList.add('active');
-      this.dom.btnTabSetup.classList.remove('active');
       this.dom.contentAnalytics.classList.add('active');
-      this.dom.contentSetup.classList.remove('active');
     } else if (tabName === 'setup') {
-      this.dom.btnTabAnalytics.classList.remove('active');
       this.dom.btnTabSetup.classList.add('active');
-      this.dom.contentAnalytics.classList.remove('active');
       this.dom.contentSetup.classList.add('active');
+    } else if (tabName === 'ecc') {
+      this.dom.btnTabEcc.classList.add('active');
+      this.dom.contentEcc.classList.add('active');
+    } else if (tabName === 'eval') {
+      this.dom.btnTabEval.classList.add('active');
+      this.dom.contentEval.classList.add('active');
+      this.fetchEvaluationMetrics();
     }
   }
 
@@ -1498,6 +1593,465 @@ Let me know how you would like to proceed!`;
       btn.classList.remove('completed');
       if (stepContainer) {
         stepContainer.classList.remove('completed');
+      }
+    }
+  }
+
+  // Updates the real-time Pydantic JSON preview panel
+  updateECCPayloadPreview() {
+    const activeBtn = document.querySelector('.integration-tab-btn.active');
+    if (!activeBtn) return;
+    
+    const schema = activeBtn.getAttribute('data-schema');
+    let payload = {};
+    
+    if (schema === 'notion') {
+      let rbac = document.getElementById('schema-notion-rbac').value;
+      let epic = document.getElementById('schema-notion-epic').value;
+      payload = {
+        database_id: document.getElementById('schema-notion-db').value,
+        title: document.getElementById('schema-notion-title').value,
+        metadata: {
+          rbac_constraint: rbac,
+          audit_level: "Enterprise",
+          epic_label: epic
+        }
+      };
+    } else if (schema === 'slack') {
+      payload = {
+        channel_id: document.getElementById('schema-slack-channel').value,
+        blocks: [
+          {
+            type: "header",
+            text: {
+              type: "plain_text",
+              text: document.getElementById('schema-slack-header').value
+            }
+          },
+          {
+            type: "section",
+            text: {
+              type: "mrkdwn",
+              text: document.getElementById('schema-slack-body').value
+            }
+          }
+        ]
+      };
+    } else if (schema === 'jira') {
+      payload = {
+        project_key: document.getElementById('schema-jira-project').value,
+        summary: document.getElementById('schema-jira-summary').value,
+        description: document.getElementById('schema-jira-desc').value,
+        priority: document.getElementById('schema-jira-priority').value
+      };
+    } else if (schema === 'gmail') {
+      payload = {
+        recipient: document.getElementById('schema-gmail-recipient').value,
+        subject: document.getElementById('schema-gmail-subject').value,
+        body: document.getElementById('schema-gmail-body').value
+      };
+    }
+    
+    const outerPayload = {
+      action_type: schema === 'notion' ? 'notion_prd' : schema === 'slack' ? 'slack_notify' : schema === 'jira' ? 'jira_ticket' : 'gmail_send',
+      payload: payload
+    };
+    
+    this.dom.eccJsonPreview.textContent = JSON.stringify(outerPayload, null, 2);
+  }
+
+  // Dispatches validated payload to the API gateway proxy
+  async dispatchECCAction(actionType) {
+    const activeBtn = document.querySelector('.integration-tab-btn.active');
+    if (!activeBtn) return;
+    
+    // Show loading state in status box
+    const statusBox = this.dom.eccDispatchStatus;
+    statusBox.className = "inspector-status-box loading";
+    statusBox.querySelector('.status-indicator-dot').className = "status-indicator-dot warn";
+    statusBox.querySelector('.status-text').textContent = "Running Pydantic validation...";
+    
+    // Construct payload
+    this.updateECCPayloadPreview();
+    const payloadStr = this.dom.eccJsonPreview.textContent;
+    let payloadObj;
+    try {
+      payloadObj = JSON.parse(payloadStr);
+    } catch(e) {
+      statusBox.className = "inspector-status-box error";
+      statusBox.querySelector('.status-indicator-dot').className = "status-indicator-dot error";
+      statusBox.querySelector('.status-text').textContent = "Payload syntax failure.";
+      return;
+    }
+    
+    // Add system notification in Chat
+    const label = actionType === 'notion_prd' ? 'Notion PRD' : actionType === 'slack_notify' ? 'Slack blocks' : actionType === 'jira_ticket' ? 'Jira ticket' : 'Gmail Alert';
+    this.addSystemNotification(`Dispatching validated ${label} payload...`, 'info');
+    
+    // Show typing in Chat
+    const typingIndicator = this.renderTypingIndicator(`Validating ${label} schema...`);
+    const startTime = Date.now();
+    
+    try {
+      let resData;
+      
+      if (this.isSimulation) {
+        // High fidelity simulated sandbox execution
+        await this.sleep(1500);
+        
+        let msg = "";
+        let structure = payloadObj.payload;
+        if (actionType === 'notion_prd') {
+          msg = `Direct API route matched. Notion API Key is blank; executing simulated sandbox transaction. Notion Page c81a5d09-b4b9-4a9a-be29-d50198a2f6a1 created in database successfully.`;
+          resData = { status: "completed", mode: "simulated_sandbox", data: { parent: { database_id: structure.database_id }, properties: { Name: structure.title } } };
+        } else if (actionType === 'slack_notify') {
+          msg = `Slack message dispatched successfully. Channel: ${structure.channel_id}. Content: ${structure.blocks[1].text.text}`;
+          resData = { status: "success", channel: structure.channel_id, text: structure.blocks[1].text.text };
+        } else if (actionType === 'jira_ticket') {
+          msg = `Direct API route matched. Jira server credentials are blank; executing simulated sandbox transaction. Ticket ${structure.project_key}-101 created.`;
+          resData = { status: "completed", mode: "simulated_sandbox", data: { project: structure.project_key, summary: structure.summary } };
+        } else if (actionType === 'gmail_send') {
+          msg = `Gmail notification dispatched successfully to ${structure.recipient}. Subject: ${structure.subject}`;
+          resData = { status: "completed", mode: "simulated_sandbox", recipient: structure.recipient };
+        }
+        
+        typingIndicator.remove();
+        
+        // Log in chat
+        this.renderMessageBubble(
+          'assistant',
+          `🔒 **Pydantic Validation Succeeded**
+          
+Schema validated correctly under **\`${actionType}\`**!
+          
+**Response payload:**
+\`\`\`json
+${JSON.stringify(resData, null, 2)}
+\`\`\`
+          
+${msg}`,
+          'local',
+          Date.now() - startTime,
+          false
+        );
+        
+        // Update stats
+        this.metrics.localSuccess++;
+        this.metrics.totalSavedDollars += 0.005; // Sandbox operations cost $0.00 to run!
+        
+      } else {
+        // Live backend endpoint connection
+        const response = await fetch(`${this.config.localUrl.replace('/v1', '')}/api/v1/ecc/dispatch`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payloadObj)
+        });
+        
+        const data = await response.json();
+        typingIndicator.remove();
+        
+        if (response.ok && data.status === 'success') {
+          this.renderMessageBubble(
+            'assistant',
+            `🔒 **Pydantic Validation Succeeded**
+            
+Schema validated successfully under **\`${actionType}\`**! Dispatch complete.
+            
+**Response Payload:**
+\`\`\`json
+${JSON.stringify(data.result, null, 2)}
+\`\`\`
+            
+*Active server processed this direct API request cleanly.*`,
+            'local',
+            Date.now() - startTime,
+            false
+          );
+          
+          this.metrics.localSuccess++;
+          this.metrics.totalSavedDollars += 0.005;
+        } else {
+          // Schema validation error!
+          const errorMsg = data.error || 'Server validation failed.';
+          this.addSystemNotification(`Schema Validation Failed: ${errorMsg}`, 'error');
+          
+          this.renderMessageBubble(
+            'assistant',
+            `⚠️ **Pydantic Schema Validation Failure**
+            
+Failed to validate structure against **\`${actionType}\`** constraints:
+            
+> "${errorMsg}"
+            
+Please check that your input payload conforms precisely to the required types.`,
+            'local',
+            Date.now() - startTime,
+            true
+          );
+          
+          this.metrics.fallbackCount++;
+        }
+      }
+      
+      // Update inspector status box
+      statusBox.className = "inspector-status-box ok";
+      statusBox.querySelector('.status-indicator-dot').className = "status-indicator-dot ok";
+      statusBox.querySelector('.status-text').textContent = "Dispatch Succeeded!";
+      
+    } catch(err) {
+      typingIndicator.remove();
+      this.addSystemNotification(`Dispatch failure: ${err.message}`, 'error');
+      
+      statusBox.className = "inspector-status-box error";
+      statusBox.querySelector('.status-indicator-dot').className = "status-indicator-dot error";
+      statusBox.querySelector('.status-text').textContent = "Gateway Connection Failure.";
+    }
+  }
+
+  // Telemetry updates for M4 Sandbox
+  startECCTelemetryMonitoring() {
+    setInterval(async () => {
+      // Don't fetch if tab is not active to be performance friendly
+      if (!this.dom.btnTabEcc.classList.contains('active')) return;
+      
+      try {
+        if (this.isSimulation) {
+          // Add small fluctuations to simulation
+          const mpsVal = (12.0 + Math.random() * 5.0).toFixed(1);
+          const cpuVal = (6.0 + Math.random() * 4.0).toFixed(1);
+          const memVal = (140.0 + Math.random() * 5.0).toFixed(1);
+          
+          this.dom.eccBarMps.style.width = `${mpsVal}%`;
+          this.dom.eccTxtMps.textContent = `${mpsVal}%`;
+          this.dom.eccBarCpu.style.width = `${cpuVal}%`;
+          this.dom.eccTxtCpu.textContent = `${cpuVal}%`;
+          this.dom.eccValCpu.textContent = `Uptime: 2h 41m (Mem: ${memVal}MB)`;
+        } else {
+          // Live API fetch
+          const response = await fetch(`${this.config.localUrl.replace('/v1', '')}/api/v1/ecc/status`);
+          if (response.ok) {
+            const data = await response.json();
+            
+            const isM4 = data.mps_gpu_acceleration.includes("Active");
+            this.dom.eccValMps.textContent = data.mps_gpu_acceleration;
+            if (isM4) {
+              const mpsVal = (data.mps_usage_pct + Math.random() * 2.0).toFixed(1);
+              this.dom.eccBarMps.style.width = `${mpsVal}%`;
+              this.dom.eccTxtMps.textContent = `${mpsVal}%`;
+              this.dom.eccValMps.className = "telemetry-value active";
+            } else {
+              this.dom.eccBarMps.style.width = `0%`;
+              this.dom.eccTxtMps.textContent = `0%`;
+              this.dom.eccValMps.className = "telemetry-value inactive";
+            }
+            
+            const cpuVal = (data.cpu_usage_pct + Math.random() * 2.0).toFixed(1);
+            this.dom.eccBarCpu.style.width = `${cpuVal}%`;
+            this.dom.eccTxtCpu.textContent = `${cpuVal}%`;
+            this.dom.eccValCpu.textContent = `Mem: ${data.memory_usage_mb.toFixed(1)}MB`;
+            
+            this.dom.eccValWorkers.textContent = `FASTAPI_WORKERS=${data.workers}`;
+            this.dom.eccValPydantic.textContent = `PYDANTIC_V2_OPT=${data.pydantic_opt}`;
+          }
+        }
+      } catch(e) {
+        // Fall back to offline states silently
+      }
+    }, 3000);
+  }
+
+  // Fetch telemetry traces counts and evaluations from backend or mock them in simulation mode
+  async fetchEvaluationMetrics() {
+    try {
+      if (this.isSimulation) {
+        // Return highly descriptive sandbox evaluations to preserve zero-dependency aesthetics
+        this.dom.evalValTraces.textContent = "12";
+        this.dom.evalBadgeTraces.textContent = "Sandbox Mode";
+        this.dom.evalBadgeTraces.className = "metric-badge active";
+        
+        // Groundedness: 94%
+        this.dom.evalValFaithfulness.textContent = "94%";
+        this.dom.dialFaithfulness.setAttribute("stroke-dasharray", "94, 100");
+        this.dom.faithSubtext.textContent = "Faithful (No Hallucinations)";
+        this.dom.faithSubtext.style.color = "#34d399";
+
+        // Answer Relevance: 90%
+        this.dom.evalValCorrectness.textContent = "90%";
+        this.dom.dialCorrectness.setAttribute("stroke-dasharray", "90, 100");
+        this.dom.corrSubtext.textContent = "Correct (Addresses Prompt)";
+        this.dom.corrSubtext.style.color = "#34d399";
+
+        // Context Relevance: 85%
+        this.dom.evalValRelevance.textContent = "85%";
+        this.dom.dialRelevance.setAttribute("stroke-dasharray", "85, 100");
+        this.dom.relSubtext.textContent = "Relevant (High Precision)";
+        this.dom.relSubtext.style.color = "#a78bfa";
+
+        // Mock recent traces
+        this.dom.evalTableBody.innerHTML = `
+          <tr>
+            <td><code>span-4fa3b...</code></td>
+            <td title="Write a quick Python script to count lines locally.">Write a quick Python script to count lines locally...</td>
+            <td><span class="tag-eval green">Faithful</span></td>
+            <td><span class="tag-eval green">Correct</span></td>
+            <td><span class="tag-eval green">Relevant</span></td>
+          </tr>
+          <tr>
+            <td><code>span-87f5d...</code></td>
+            <td title="How much memory is reserved under typical macOS operation?">How much memory is reserved under typical macOS...</td>
+            <td><span class="tag-eval green">Faithful</span></td>
+            <td><span class="tag-eval green">Correct</span></td>
+            <td><span class="tag-eval amber">Neutral</span></td>
+          </tr>
+          <tr>
+            <td><code>span-19da4...</code></td>
+            <td title="Explain Unified Memory limitations on 8GB Apple Silicon models.">Explain Unified Memory limitations on 8GB Apple...</td>
+            <td><span class="tag-eval green">Faithful</span></td>
+            <td><span class="tag-eval amber">Neutral</span></td>
+            <td><span class="tag-eval green">Relevant</span></td>
+          </tr>
+        `;
+      } else {
+        // Hit real OTel endpoints
+        const endpointUrl = `${this.config.localUrl.replace('/v1', '')}/api/v1/eval/annotations`;
+        const response = await fetch(endpointUrl);
+        if (response.ok) {
+          const data = await response.json();
+          
+          this.dom.evalValTraces.textContent = data.total_spans || 0;
+          this.dom.evalBadgeTraces.textContent = data.total_spans > 0 ? "OTel Active" : "No Traces";
+          this.dom.evalBadgeTraces.className = data.total_spans > 0 ? "metric-badge active" : "metric-badge";
+
+          // Calculate visual rounded percentages
+          const faithPct = Math.round(data.avg_faithfulness * 100);
+          const corrPct = Math.round(data.avg_correctness * 100);
+          const relPct = Math.round(data.avg_relevance * 100);
+
+          this.dom.evalValFaithfulness.textContent = `${faithPct}%`;
+          this.dom.dialFaithfulness.setAttribute("stroke-dasharray", `${faithPct}, 100`);
+          this.dom.faithSubtext.textContent = faithPct >= 80 ? "Faithful" : faithPct >= 50 ? "Neutral" : faithPct > 0 ? "Potential Hallucinations" : "No Evals";
+          this.dom.faithSubtext.style.color = faithPct >= 80 ? "#34d399" : faithPct >= 50 ? "#fbbf24" : faithPct > 0 ? "#f87171" : "var(--text-muted)";
+
+          this.dom.evalValCorrectness.textContent = `${corrPct}%`;
+          this.dom.dialCorrectness.setAttribute("stroke-dasharray", `${corrPct}, 100`);
+          this.dom.corrSubtext.textContent = corrPct >= 80 ? "Fully Correct" : corrPct >= 50 ? "Partially Aligned" : corrPct > 0 ? "Off-topic Responses" : "No Evals";
+          this.dom.corrSubtext.style.color = corrPct >= 80 ? "#06b6d4" : corrPct >= 50 ? "#fbbf24" : corrPct > 0 ? "#f87171" : "var(--text-muted)";
+
+          this.dom.evalValRelevance.textContent = `${relPct}%`;
+          this.dom.dialRelevance.setAttribute("stroke-dasharray", `${relPct}, 100`);
+          this.dom.relSubtext.textContent = relPct >= 80 ? "Relevant Chunk" : relPct >= 50 ? "Partially Diluted" : relPct > 0 ? "Irrelevant Context" : "No Evals";
+          this.dom.relSubtext.style.color = relPct >= 80 ? "#a78bfa" : relPct >= 50 ? "#fbbf24" : relPct > 0 ? "#f87171" : "var(--text-muted)";
+
+          // Render trace history rows
+          if (data.history && data.history.length > 0) {
+            let rowsHtml = '';
+            data.history.forEach(item => {
+              const faithTag = item.faithfulness === null ? '<span class="tag-eval null">None</span>' : item.faithfulness >= 0.8 ? '<span class="tag-eval green">Faithful</span>' : item.faithfulness >= 0.4 ? '<span class="tag-eval amber">Neutral</span>' : '<span class="tag-eval red">Hallucinated</span>';
+              const corrTag = item.correctness === null ? '<span class="tag-eval null">None</span>' : item.correctness >= 0.8 ? '<span class="tag-eval green">Correct</span>' : item.correctness >= 0.4 ? '<span class="tag-eval amber">Neutral</span>' : '<span class="tag-eval red">Incorrect</span>';
+              const relTag = item.relevance === null ? '<span class="tag-eval null">None</span>' : item.relevance >= 0.8 ? '<span class="tag-eval green">Relevant</span>' : item.relevance >= 0.4 ? '<span class="tag-eval amber">Neutral</span>' : '<span class="tag-eval red">Irrelevant</span>';
+              
+              rowsHtml += `
+                <tr>
+                  <td><code>${item.span_id.substring(0, 10)}...</code></td>
+                  <td title="${item.input}">${item.input}</td>
+                  <td>${faithTag}</td>
+                  <td>${corrTag}</td>
+                  <td>${relTag}</td>
+                </tr>
+              `;
+            });
+            this.dom.evalTableBody.innerHTML = rowsHtml;
+          } else {
+            this.dom.evalTableBody.innerHTML = `
+              <tr>
+                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 20px;">No telemetry records discovered on local server yet. Send some chat completions first!</td>
+              </tr>
+            `;
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load evaluation metrics", e);
+    }
+  }
+
+  // Trigger local LLM-as-a-judge evaluations
+  async triggerEvaluation() {
+    this.dom.btnRunEval.disabled = true;
+    this.dom.btnRunEval.textContent = "Evaluating...";
+    this.dom.evalLogBody.textContent = "[Evaluator] Connecting to local OTel pipeline...\n";
+
+    if (this.isSimulation) {
+      // High-fidelity Mock evaluation steps
+      const steps = [
+        "[Evaluator] Connected successfully to sandbox client endpoint http://localhost:6006",
+        "[Evaluator] Discovered 12 LLM execution spans for verification.",
+        "[Evaluator] Configuring judge model: ollama/phi4:latest",
+        "[Evaluator] Running 'Groundedness / Faithfulness' evaluator on 12 records...",
+        "[Evaluator] Running 'Answer Relevance / Correctness' evaluator...",
+        "[Evaluator] Running 'Context Relevance / Document Relevance' evaluator...",
+        "🎉 Successfully logged RAG Triad annotations back to Arize Phoenix.",
+        "[Evaluator] Pipeline completed. Fetching refreshed ratings..."
+      ];
+
+      for (let i = 0; i < steps.length; i++) {
+        await this.sleep(600 + Math.random() * 500);
+        this.dom.evalLogBody.textContent += `${steps[i]}\n`;
+        this.dom.evalLogBody.scrollTop = this.dom.evalLogBody.scrollHeight;
+      }
+      
+      this.dom.btnRunEval.disabled = false;
+      this.dom.btnRunEval.textContent = "⚡ Trigger Local Judge Eval";
+      this.fetchEvaluationMetrics();
+    } else {
+      // Real API trigger
+      try {
+        const judgeModel = this.dom.evalJudgeModel.value;
+        const runUrl = `${this.config.localUrl.replace('/v1', '')}/api/v1/eval/run`;
+        const response = await fetch(runUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ judge_model: judgeModel })
+        });
+
+        if (response.ok) {
+          this.dom.evalLogBody.textContent += "[Evaluator] Subprocess triggered in background. Polling logs...\n";
+          
+          // Poll evaluation status periodically
+          const statusUrl = `${this.config.localUrl.replace('/v1', '')}/api/v1/eval/status`;
+          const intervalId = setInterval(async () => {
+            try {
+              const res = await fetch(statusUrl);
+              if (res.ok) {
+                const statusData = await res.json();
+                this.dom.evalLogBody.textContent = statusData.logs;
+                this.dom.evalLogBody.scrollTop = this.dom.evalLogBody.scrollHeight;
+
+                if (statusData.status === 'completed' || statusData.status === 'failed') {
+                  clearInterval(intervalId);
+                  this.dom.btnRunEval.disabled = false;
+                  this.dom.btnRunEval.textContent = "⚡ Trigger Local Judge Eval";
+                  this.fetchEvaluationMetrics();
+                }
+              }
+            } catch (err) {
+              console.error("Error polling evaluation status", err);
+              clearInterval(intervalId);
+              this.dom.btnRunEval.disabled = false;
+              this.dom.btnRunEval.textContent = "⚡ Trigger Local Judge Eval";
+            }
+          }, 1500);
+        } else {
+          this.dom.evalLogBody.textContent += "❌ Failed to trigger evaluation process on local FastAPI server.\n";
+          this.dom.btnRunEval.disabled = false;
+          this.dom.btnRunEval.textContent = "⚡ Trigger Local Judge Eval";
+        }
+      } catch (e) {
+        this.dom.evalLogBody.textContent += `❌ Connection failed: ${e.message}\n`;
+        this.dom.btnRunEval.disabled = false;
+        this.dom.btnRunEval.textContent = "⚡ Trigger Local Judge Eval";
       }
     }
   }
